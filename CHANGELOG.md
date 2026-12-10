@@ -1,0 +1,23 @@
+# Changelog
+
+All notable changes to this plugin are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## 0.1.0 — Unreleased
+
+Initial version. Tested with Orca 1.4.304 (Linux).
+
+- Documented that agents opened as chats are not hooked by Orca, and how to open them as terminals.
+- Docs: coverage example with five agents, chat mode, fail-closed timeout behaviour, and troubleshooting.
+- `agent.prompt.before`: evaluates text Orca sends to a running agent (`orca terminal send`, orchestration
+  dispatches, task prompts) as an LLM input. `block` refuses the send; `transform` submits the masked text;
+  `ask` follows the **When the verdict is Ask** setting (deny by default).
+- `agent.launch.before`: evaluates the launch prompt that Orca puts on the agent's command line (Orca does not
+  run `agent.prompt.before` for it) and refuses the launch on `block`. Optionally routes Claude Code and Gemini
+  CLI model traffic through a TrustGate LLM application (local workspaces only).
+- `agent.tool.before` / `agent.tool.after` (off by default): evaluate tool calls and results. Only Claude Code
+  waits for the answer, so only Claude Code tool calls can be blocked.
+- Fail-closed by default: a timeout, network error, `429`, `5xx` or unparsable answer refuses the action.
+  Configurable to fail-open.
+- One `session_id` per evaluated prompt or event by default; optionally one per Orca terminal.
+- Default TrustGuard origin `https://trustguard.neuraltrust.ai`.

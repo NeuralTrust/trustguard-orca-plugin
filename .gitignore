@@ -1,0 +1,12 @@
+# Dependencies and build artefacts
+node_modules/
+dist/
+
+# Local test output (e2e/run.sh work dir, bench results, logs)
+.e2e/
+bench/results*.json
+*.log
+
+# Editor / OS
+.DS_Store
+*.swp

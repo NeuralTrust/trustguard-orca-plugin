@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- DRAFT / UNTESTED: stores the collector key (tgk_...) and the optional TrustGate key (ag_...) in the
+     plugin's encrypted secrets file via secrets.set. Values are never echoed or logged. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body { margin: 0; padding: 12px; font-family: system-ui, sans-serif; font-size: 13px; color: var(--orca-foreground, #ddd); background: var(--orca-background, transparent); }
+      label { display: block; margin: 10px 0 4px; }
+      input { width: 100%; box-sizing: border-box; padding: 6px; font: inherit; }
+      button { margin-top: 8px; padding: 6px 10px; font: inherit; cursor: pointer; }
+      .status { margin-top: 10px; color: var(--orca-muted-foreground, #999); min-height: 1.4em; }
+    </style>
+  </head>
+  <body>
+    <h1 style="font-size:14px">NeuralTrust TrustGuard</h1>
+    <p>Keys are stored in Orca's encrypted plugin secrets (OS keychain). Set the base URL under Settings → Plugins.</p>
+    <label for="tgk">TrustGuard collector key (tgk_…)</label>
+    <input id="tgk" type="password" autocomplete="off" />
+    <button id="save-tgk">Save collector key</button>
+    <label for="ag">TrustGate application key (ag_…), optional</label>
+    <input id="ag" type="password" autocomplete="off" />
+    <button id="save-ag">Save TrustGate key</button>
+    <p class="status" id="status"></p>
+    <script>
+      'use strict'
+      var statusEl = document.getElementById('status')
+      function save(inputId, key, prefix) {
+        var el = document.getElementById(inputId)
+        var value = el.value.trim()
+        if (value.indexOf(prefix) !== 0) { statusEl.textContent = 'Expected a key starting with ' + prefix; return }
+        orca.host.call('secrets.set', { key: key, value: value }).then(
+          function () { el.value = ''; statusEl.textContent = 'Saved.' },
+          function (e) { statusEl.textContent = 'Could not save: ' + (e && e.code ? e.code : 'error') }
+        )
+      }
+      document.getElementById('save-tgk').addEventListener('click', function () { save('tgk', 'collector_key', 'tgk_') })
+      document.getElementById('save-ag').addEventListener('click', function () { save('ag', 'gateway_key', 'ag_') })
+    </script>
+  </body>
+</html>

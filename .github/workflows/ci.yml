@@ -1,0 +1,52 @@
+# Validates the manifest against Orca's schema and runs the unit tests with Orca's plugin test kit on every
+# pull request and push to main. Also runs against Orca's main branch to catch plugin-API changes early.
+
+name: CI
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (Orca ${{ matrix.orca }})
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.orca == 'main' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        orca: [v1.4.304, main]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out Orca (plugin test kit and manifest schema only)
+        uses: actions/checkout@v4
+        with:
+          repository: stablyai/orca
+          ref: ${{ matrix.orca }}
+          path: orca-src
+          sparse-checkout: |
+            resources/plugins
+            docs/schemas/plugins
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm run validate
+        env:
+          ORCA_SRC: ${{ github.workspace }}/orca-src
+      - run: npm test
+        env:
+          ORCA_SRC: ${{ github.workspace }}/orca-src

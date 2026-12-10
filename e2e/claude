@@ -1,0 +1,22 @@
+#!/bin/bash
+# TEST STUB that stands in for the Claude Code CLI inside an Orca terminal: no model, no login, no network.
+# It prints what it received and, for the lines `/pre <Tool> <json>` and `/post <Tool> <json>`, pipes a
+# Claude-format PreToolUse / PostToolUse event into Orca's REAL hook script (~/.orca/agent-hooks/claude-hook.sh),
+# exactly as Claude Code does, and prints the answer (`{}` = allowed, permissionDecision deny = blocked).
+LOG="${E2E_STUB_LOG:-$HOME/stub.log}"
+echo "STUB_CLAUDE_START argv=[$*] ANTHROPIC_BASE_URL=${ANTHROPIC_BASE_URL:-unset} AUTH=${ANTHROPIC_AUTH_TOKEN:+set} PANE=${ORCA_PANE_KEY:+set}" | tee -a "$LOG"
+HOOK="$HOME/.orca/agent-hooks/claude-hook.sh"
+while IFS= read -r line; do
+  line=${line//$'\e[200~'/}; line=${line//$'\e[201~'/}   # bracketed-paste markers added by Orca
+  case "$line" in
+    "/pre "*)
+      rest=${line#/pre }; tool=${rest%% *}; input=${rest#* }
+      ans=$(printf '{"session_id":"stub-1","hook_event_name":"PreToolUse","tool_name":"%s","tool_input":%s,"tool_use_id":"tu-%s","cwd":"%s"}' "$tool" "$input" "$RANDOM" "$PWD" | "$HOOK")
+      echo "PRE_TOOL_ANSWER $tool: $ans" | tee -a "$LOG" ;;
+    "/post "*)
+      rest=${line#/post }; tool=${rest%% *}; input=${rest#* }
+      ans=$(printf '{"session_id":"stub-1","hook_event_name":"PostToolUse","tool_name":"%s","tool_input":%s,"tool_response":{"stdout":"ok"},"tool_use_id":"tu-x","cwd":"%s"}' "$tool" "$input" "$PWD" | "$HOOK")
+      echo "POST_TOOL_ANSWER $tool: $ans" | tee -a "$LOG" ;;
+    *) echo "STUB_GOT_PROMPT: $line" | tee -a "$LOG" ;;
+  esac
+done

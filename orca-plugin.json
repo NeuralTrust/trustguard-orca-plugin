@@ -1,0 +1,157 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "trustguard",
+  "name": "NeuralTrust TrustGuard",
+  "version": "0.1.0",
+  "description": "Evaluates the prompts Orca sends to agents, launch prompts and (optionally) agent tool calls with NeuralTrust TrustGuard (POST /v1/evaluate), and enforces block verdicts.",
+  "author": {
+    "name": "NeuralTrust",
+    "url": "https://neuraltrust.ai"
+  },
+  "repository": "https://github.com/NeuralTrust/trustguard-orca-plugin",
+  "license": "Apache-2.0",
+  "homepage": "https://docs.neuraltrust.ai/integrations/orca",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "pluginApi": 1,
+  "main": "src/main.mjs",
+  "contributes": {
+    "hooks": [
+      {
+        "event": "agent.prompt.before",
+        "onError": "deny"
+      },
+      {
+        "event": "agent.tool.before",
+        "onError": "deny"
+      },
+      {
+        "event": "agent.tool.after"
+      },
+      {
+        "event": "agent.launch.before",
+        "onError": "deny"
+      }
+    ],
+    "panels": [
+      {
+        "id": "setup",
+        "title": "TrustGuard",
+        "icon": "plug",
+        "entry": "panel.html"
+      }
+    ],
+    "settings": [
+      {
+        "key": "dataUrl",
+        "title": "TrustGuard base URL",
+        "description": "TrustGuard origin (Connection tab of the collector). Default is the SaaS origin.",
+        "type": "string",
+        "default": "https://trustguard.neuraltrust.ai",
+        "placeholder": "https://trustguard.neuraltrust.ai"
+      },
+      {
+        "key": "failMode",
+        "title": "If TrustGuard cannot evaluate (timeout, network, 429, 5xx)",
+        "description": "closed (default): refuse the action. open: let it through.",
+        "type": "string",
+        "enum": [
+          "open",
+          "closed"
+        ],
+        "enumLabels": [
+          "Fail open",
+          "Fail closed"
+        ],
+        "default": "closed"
+      },
+      {
+        "key": "askAction",
+        "title": "When the verdict is Ask",
+        "description": "Orca hooks have no approval dialog, so Ask must map to allow or deny.",
+        "type": "string",
+        "enum": [
+          "deny",
+          "allow"
+        ],
+        "enumLabels": [
+          "Deny",
+          "Allow"
+        ],
+        "default": "deny"
+      },
+      {
+        "key": "timeoutMs",
+        "title": "Evaluate timeout (ms)",
+        "description": "Orca stops waiting for a hook after 2000 ms, so keep this below that.",
+        "type": "integer",
+        "default": 1700,
+        "minimum": 200,
+        "maximum": 1900
+      },
+      {
+        "key": "sessionScope",
+        "title": "TrustGuard session per",
+        "description": "event (default): every prompt or tool call is its own session_id, so multi-turn detectors do not carry state between events. terminal: one session_id per Orca terminal.",
+        "type": "string",
+        "enum": [
+          "event",
+          "terminal"
+        ],
+        "enumLabels": [
+          "Prompt or event",
+          "Terminal"
+        ],
+        "default": "event"
+      },
+      {
+        "key": "evaluatePrompts",
+        "title": "Evaluate prompts Orca submits",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "evaluateTools",
+        "title": "Evaluate agent tool calls",
+        "description": "Off by default: agents that already have a NeuralTrust plugin (Claude Code, Codex, Cursor, ...) would be evaluated twice. Only Claude Code can be blocked from Orca; other agents are monitor-only.",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "key": "consumerId",
+        "title": "Consumer id",
+        "description": "Actor id in TrustGuard Activity. Empty = orca:<login name>.",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "gatewayBaseUrl",
+        "title": "TrustGate LLM application URL (optional)",
+        "description": "https://<llm-host>/<application-slug>. When set (and an ag_ key is stored), Claude Code and Gemini CLI launched from Orca send model traffic through TrustGate.",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "endUser",
+        "title": "End-user email for TrustGate attribution (optional)",
+        "description": "Sent as X-NeuralTrust-End-User. Attribution only; grants nothing.",
+        "type": "string",
+        "default": ""
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "settings:own"
+    },
+    {
+      "kind": "secrets:own"
+    },
+    {
+      "kind": "workspace:read"
+    }
+  ]
+}
