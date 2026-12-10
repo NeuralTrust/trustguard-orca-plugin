@@ -4,7 +4,7 @@
   "execution": "trusted-worker",
   "id": "trustguard",
   "name": "NeuralTrust TrustGuard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Evaluates the prompts Orca sends to agents, launch prompts and (optionally) agent tool calls with NeuralTrust TrustGuard (POST /v1/evaluate), and enforces block verdicts.",
   "author": {
     "name": "NeuralTrust",
@@ -13,6 +13,11 @@
   "repository": "https://github.com/NeuralTrust/trustguard-orca-plugin",
   "license": "Apache-2.0",
   "homepage": "https://docs.neuraltrust.ai/integrations/orca",
+  "icon": "assets/icon.png",
+  "cover": {
+    "path": "assets/cover.png",
+    "alt": "NeuralTrust TrustGuard for Orca"
+  },
   "engines": {
     "orca": ">=1.4.248"
   },

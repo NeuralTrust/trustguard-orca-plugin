@@ -3,7 +3,11 @@
 All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## 0.1.0 — Unreleased
+## 0.1.1 — 2026-12-10
+
+- Add catalog icon and cover (`assets/icon.png`, `assets/cover.png`) for the Orca community catalog.
+
+## 0.1.0 — 2026-12-10
 
 Initial version. Tested with Orca 1.4.304 (Linux).
 
