@@ -1,5 +1,6 @@
 // NeuralTrust TrustGuard plugin for Orca (https://orca.dev). Hooks: agent.prompt.before, agent.launch.before,
-// agent.tool.before / agent.tool.after. See README.md for what each hook covers.
+// agent.tool.before / agent.tool.after. See README.md for what each hook covers. Where the TrustSensor endpoint agent
+// serves the hook, evaluations go through its local broker with no collector key (broker.mjs).
 import { DEFAULT_DATA_URL, decide, evaluate, extractLaunchPrompt, gatewayEnv, promptRequest, toolRequest, toolResultRequest } from './evaluate.mjs'
 
 export default function activate(orca) {
@@ -19,23 +20,26 @@ export default function activate(orca) {
       evaluateTools: s.evaluateTools === true,
       consumerId: String(s.consumerId || `orca:${login}`),
       gatewayBaseUrl: String(s.gatewayBaseUrl || ''),
-      endUser: String(s.endUser || '')
+      endUser: String(s.endUser || ''),
+      // auto: evaluate through the TrustSensor endpoint agent where it serves the hook (no key needed); off: the key.
+      broker: s.broker === 'off' ? 'off' : 'auto',
+      brokerEndpoint: String(s.brokerEndpoint || '')
     }
   }
 
   let warnedUnconfigured = false
   // Orca stops waiting after 2 s; cfg.timeoutMs stays below that so failMode, not Orca's onError, decides.
   async function run(cfg, body, opts) {
-    if (!cfg.apiKey) {
-      if (!warnedUnconfigured) orca.log('no collector key saved: every action is allowed until a tgk_ key is stored (TrustGuard panel)')
-      warnedUnconfigured = true
-      return { kind: 'allow', status: 'unconfigured' }
-    }
     const t0 = Date.now()
     try {
       const d = decide(cfg, await evaluate(cfg, body), opts)
       return { ...d, ms: Date.now() - t0 }
     } catch (err) {
+      if (err?.kind === 'no_key') {
+        if (!warnedUnconfigured) orca.log('no collector key saved and no TrustSensor broker: every action is allowed until a tgk_ key is stored (TrustGuard panel)')
+        warnedUnconfigured = true
+        return { kind: 'allow', status: 'unconfigured' }
+      }
       const why = err?.message ?? 'error'
       orca.log(`evaluate failed (${why}); fail mode ${cfg.failMode}`)
       return cfg.failMode === 'closed'
@@ -54,7 +58,7 @@ export default function activate(orca) {
     await orca.secrets.set(key, value)
     return { ok: true }
   })
-  const SETTING_KEYS = new Set(['dataUrl', 'failMode', 'askAction', 'timeoutMs', 'sessionScope', 'evaluatePrompts', 'evaluateTools', 'consumerId', 'gatewayBaseUrl', 'endUser'])
+  const SETTING_KEYS = new Set(['dataUrl', 'failMode', 'askAction', 'timeoutMs', 'sessionScope', 'evaluatePrompts', 'evaluateTools', 'consumerId', 'gatewayBaseUrl', 'endUser', 'broker', 'brokerEndpoint'])
   orca.panels.handle('saveSetting', async (input) => {
     if (!input || !SETTING_KEYS.has(input.key)) return { ok: false, error: 'invalid_params' }
     await orca.settings.set(input.key, input.value)
@@ -62,7 +66,7 @@ export default function activate(orca) {
   })
   orca.panels.handle('status', async () => {
     const cfg = await load()
-    return { dataUrl: cfg.dataUrl, hasCollectorKey: Boolean(cfg.apiKey), failMode: cfg.failMode, evaluateTools: cfg.evaluateTools }
+    return { dataUrl: cfg.dataUrl, hasCollectorKey: Boolean(cfg.apiKey), failMode: cfg.failMode, evaluateTools: cfg.evaluateTools, broker: cfg.broker }
   })
 
   orca.hooks.on('agent.prompt.before', async (event, next) => {

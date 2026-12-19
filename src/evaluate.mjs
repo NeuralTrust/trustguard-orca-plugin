@@ -1,6 +1,7 @@
 // Pure helpers for the NeuralTrust TrustGuard Orca plugin. No Orca imports, so they can be
 // unit-tested in plain Node. Contract: https://docs.neuraltrust.ai/trustguard/api/evaluate
 import { randomUUID } from 'node:crypto'
+import { NoBrokerError, brokerEndpoint, viaBroker } from './broker.mjs'
 
 export const DEFAULT_DATA_URL = 'https://trustguard.neuraltrust.ai'
 
@@ -8,17 +9,30 @@ export const SOURCE_APPLICATION = 'orca-plugin'
 const MAX_DENY = 500
 
 /**
- * POST {dataUrl}/v1/evaluate. Any non-200 (including 429), network error or timeout throws an Error whose
- * `kind` is `http_<status>`, `timeout` or `network`; the caller applies failMode. Never includes the key.
+ * Evaluates one request: through the TrustSensor broker when it serves this hook on the device, else with
+ * POST {dataUrl}/v1/evaluate and the collector key. Any non-200 (including 429), network error, timeout or broker
+ * failure throws an Error whose `kind` is `http_<status>`, `timeout`, `network`, `invalid_response` or `broker_…`;
+ * the caller applies failMode. No key and no broker throws kind `no_key`. Never includes the key or a body.
+ * `brokerOpts` is for tests (see broker.mjs).
  */
-export async function evaluate(cfg, body, fetchImpl = fetch) {
+export async function evaluate(cfg, body, fetchImpl = fetch, brokerOpts) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), cfg.timeoutMs)
   try {
+    const raw = JSON.stringify(body)
+    const endpoint = brokerEndpoint(cfg)
+    if (endpoint) {
+      const answer = await viaBroker(endpoint, raw, controller.signal, brokerOpts).catch((err) => {
+        if (err instanceof NoBrokerError) return undefined
+        throw err
+      })
+      if (answer) return fromBroker(answer)
+    }
+    if (!cfg.apiKey) throw Object.assign(new Error('no collector key and no TrustSensor broker'), { kind: 'no_key' })
     const res = await fetchImpl(`${cfg.dataUrl.replace(/\/+$/, '')}/v1/evaluate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.apiKey}` },
-      body: JSON.stringify(body),
+      body: raw,
       signal: controller.signal
     })
     const text = (await res.text()).slice(0, 1 << 20)
@@ -31,6 +45,13 @@ export async function evaluate(cfg, body, fetchImpl = fetch) {
   } finally {
     clearTimeout(timer)
   }
+}
+
+// TrustGuard's answer through the broker is handled as its HTTP answer.
+function fromBroker({ status, body }) {
+  if (status !== 200) throw Object.assign(new Error(`HTTP ${status}`), { kind: `http_${status}` })
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw Object.assign(new Error('invalid response'), { kind: 'invalid_response' })
+  return body
 }
 
 function base(cfg, ctx) {
