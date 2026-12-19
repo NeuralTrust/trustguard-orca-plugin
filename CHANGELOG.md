@@ -7,6 +7,9 @@ All notable changes to this plugin are documented here. The format follows
 
 Initial version. Tested with Orca 1.4.304 (Linux).
 
+- Evaluates through the TrustSensor endpoint agent's local broker where it serves the hook, with no collector key;
+  falls back to the key where the agent is absent or does not serve it, and applies `failMode` when the agent cannot
+  evaluate. New `broker` setting (`auto`, `off`).
 - Documented that agents opened as chats are not hooked by Orca, and how to open them as terminals.
 - Docs: coverage example with five agents, chat mode, fail-closed timeout behaviour, and troubleshooting.
 - `agent.prompt.before`: evaluates text Orca sends to a running agent (`orca terminal send`, orchestration

@@ -30,7 +30,8 @@ policy gates can target this path.
 - Orca **1.4.248 or later**; earlier versions have no plugin hooks. Tested on Linux (1.4.304) and macOS.
 - A TrustGuard **collector key** (`tgk_…`). In the NeuralTrust console create a collector (Agent Security →
   Collectors → an **Application → REST API** collector works), create its key on **Auth** and assign a policy. See
-  [Collectors](https://docs.neuraltrust.ai/trustguard/concepts/collectors).
+  [Collectors](https://docs.neuraltrust.ai/trustguard/concepts/collectors). Not needed on devices where the
+  TrustSensor endpoint agent serves the hook (see [below](#with-the-trustsensor-endpoint-agent)).
 - Network access from the machine that runs Orca to the TrustGuard origin (default `https://trustguard.neuraltrust.ai`;
   use the **Connection** tab of the collector for another region or a self-hosted data plane).
 - On Linux, a running OS key store (GNOME Keyring or KWallet). Orca stores plugin secrets only there; without one,
@@ -49,8 +50,8 @@ on the machine that runs Orca, with your user's access: review it as you would a
 ## Configure
 
 1. Open the plugin's **TrustGuard** panel (right sidebar), paste the `tgk_…` collector key and **Save collector
-   key**. Orca stores it in its encrypted plugin secrets. **Without a key the plugin allows everything** and logs a
-   warning.
+   key**. Orca stores it in its encrypted plugin secrets. **Without a key (and without the TrustSensor agent) the
+   plugin allows everything** and logs a warning.
 2. Optional settings, under the plugin in **Settings → Plugins**:
 
 | Setting | Default | Meaning |
@@ -65,9 +66,30 @@ on the machine that runs Orca, with your user's access: review it as you would a
 | Consumer id (`consumerId`) | `orca:<login>` | Actor shown in TrustGuard Activity. |
 | TrustGate LLM application URL (`gatewayBaseUrl`) | empty | `https://<llm-host>/<application-slug>`. With an `ag_…` key saved in the panel, Claude Code and Gemini CLI launched from Orca send model traffic through [TrustGate](https://docs.neuraltrust.ai/trustgate/overview) (`ANTHROPIC_BASE_URL` / `GOOGLE_GEMINI_BASE_URL` set at launch, local workspaces only). |
 | End-user email (`endUser`) | empty | Sent as `X-NeuralTrust-End-User` on gateway traffic. Attribution only. |
+| TrustSensor endpoint agent (`broker`) | `auto` | `auto`: evaluate through the TrustSensor agent where it serves the hook. `off`: always use the collector key. |
+| TrustSensor broker socket or pipe (`brokerEndpoint`) | empty | Replaces the agent's socket or pipe path (tests). |
 
 Headless setup (CI, scripts) on a development install: `orca plugin dev request <dir> saveSetting --data
 '{"key":"failMode","value":"open"}'` and `saveSecret` with `collector_key` / `gateway_key`.
+
+## With the TrustSensor endpoint agent
+
+Where the TrustSensor endpoint agent runs, the plugin evaluates through its local broker
+(`/var/run/trustsensor/broker.sock` on macOS, `/run/trustsensor/broker.sock` on Linux, `\\.\pipe\TrustSensor.Broker`
+on Windows) before anything else. The agent authenticates the device to TrustGuard and states who ran the hook (the
+MDM email of the OS account), so the device needs **no `tgk_…` key**. The broker gets the same `/v1/evaluate` body the
+plugin would post, never the key, within the same `timeoutMs`.
+
+| The broker | The plugin |
+| --- | --- |
+| Serves the hook | Uses TrustGuard's answer; a TrustGuard error applies `failMode` |
+| Is absent, or answers `not_configured` / `unsupported` | Evaluates with the collector key as before; without one, allows |
+| Answers `unavailable` / `invalid_request`, or does not answer within `timeoutMs` | Applies `failMode` (it does not fall back to the key) |
+
+On macOS and Linux the plugin uses the socket only if root (or the user running Orca) owns it and its directory, and
+no one else can write to that directory. On Windows it connects to the pipe by name: Node cannot read a pipe's owner.
+Set **TrustSensor endpoint agent** (`broker`) to `off` to always use the key. Orca has no managed (MDM) settings for
+plugins, so the person can change this setting like any other.
 
 ## Verdicts
 

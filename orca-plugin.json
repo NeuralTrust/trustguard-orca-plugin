@@ -140,6 +140,28 @@
         "description": "Sent as X-NeuralTrust-End-User. Attribution only; grants nothing.",
         "type": "string",
         "default": ""
+      },
+      {
+        "key": "broker",
+        "title": "TrustSensor endpoint agent",
+        "description": "auto (default): where the TrustSensor agent serves this hook, evaluate through it; no collector key is needed. Otherwise the collector key is used. off: always use the collector key.",
+        "type": "string",
+        "enum": [
+          "auto",
+          "off"
+        ],
+        "enumLabels": [
+          "Use it where it runs",
+          "Off"
+        ],
+        "default": "auto"
+      },
+      {
+        "key": "brokerEndpoint",
+        "title": "TrustSensor broker socket or pipe (tests)",
+        "description": "Replaces the agent's socket or pipe path. Leave empty.",
+        "type": "string",
+        "default": ""
       }
     ]
   },

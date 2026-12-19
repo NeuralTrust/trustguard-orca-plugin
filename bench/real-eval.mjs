@@ -15,7 +15,8 @@ import { decide, evaluate, promptRequest, toolRequest, toolResultRequest } from 
 const keyVar = process.env.TRUSTGUARD_KEY_VAR || 'TRUSTGUARD_API_KEY'
 const apiKey = process.env[keyVar]
 if (!apiKey) { console.error(`${keyVar} is not set`); process.exit(2) }
-const cfg = { dataUrl: process.env.TRUSTGUARD_DATA_URL || 'https://trustguard.neuraltrust.ai', apiKey, timeoutMs: 10000, consumerId: 'orca:bench', askAction: 'deny', sessionScope: 'event' }
+// broker off: the bench measures the collector key's path even where the TrustSensor agent runs.
+const cfg = { dataUrl: process.env.TRUSTGUARD_DATA_URL || 'https://trustguard.neuraltrust.ai', apiKey, timeoutMs: 10000, consumerId: 'orca:bench', askAction: 'deny', sessionScope: 'event', broker: 'off' }
 const REPS = Number(process.env.REPS || 3)
 
 const P = (name, prompt, kind = 'launch-prompt') => ({ name, group: 'prompt', build: () => promptRequest(cfg, { agent: 'claude', prompt, inputKind: kind, terminalId: 'bench-term' }) })
