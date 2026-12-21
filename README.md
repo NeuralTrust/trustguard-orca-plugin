@@ -1,10 +1,10 @@
 # TrustGuard for Orca
 
 [NeuralTrust TrustGuard](https://docs.neuraltrust.ai/trustguard/overview) runtime security for
-[Orca](https://orca.dev), the open-source agent IDE that runs Claude Code, Codex, Gemini CLI, Cursor CLI and other
-coding agents side by side in Git worktrees. The plugin sends what Orca submits to an agent to TrustGuard's
-[`POST /v1/evaluate`](https://docs.neuraltrust.ai/trustguard/api/evaluate) and enforces the verdict **before**
-the agent receives it.
+[Orca](https://orca.dev), the open-source agent development environment (ADE) that runs Claude Code, Codex, Gemini
+CLI, Cursor CLI and other coding agents side by side in Git worktrees. The plugin sends what Orca submits to an agent
+to TrustGuard's [`POST /v1/evaluate`](https://docs.neuraltrust.ai/trustguard/api/evaluate) and enforces the verdict
+**before** the agent receives it.
 
 Orca does not call a model itself, so the plugin works at Orca's hook points. It complements the TrustGuard plugins
 for [Claude Code](https://github.com/NeuralTrust/trustguard-claude-code-plugin),
