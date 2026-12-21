@@ -1,6 +1,6 @@
 {
   "name": "trustguard-orca-plugin",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "NeuralTrust TrustGuard plugin for Orca. Orca installs it from Git (orca plugin install NeuralTrust/trustguard-orca-plugin); this file only drives local checks.",
   "license": "Apache-2.0",
