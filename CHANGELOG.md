@@ -3,6 +3,11 @@
 All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+- `agent.launch.before`: also evaluates the launch prompt of agents that Orca starts as `<cmd> [options] '<prompt>'`
+  with no `--` (Cursor, Droid, Pi, OMP, CodeBuddy, OpenClaude, Command Code) and `--prefill` drafts.
+
 ## 0.1.1 — 2026-12-10
 
 - Add catalog icon and cover (`assets/icon.png`, `assets/cover.png`) for the Orca community catalog.

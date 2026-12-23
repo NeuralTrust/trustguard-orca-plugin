@@ -165,14 +165,22 @@ export function gatewayEnv(agent, baseUrl, key, endUser) {
  * (e.g. `claude --flags -- 'the prompt'`), and does not run `agent.prompt.before` for it. This pulls the
  * trailing prompt out of a POSIX-shell command line: the last word, when it follows `--` or a known prompt flag.
  * Returns null when it cannot tell (no prompt, PowerShell/cmd quoting, unknown shape): callers then skip.
+ * Argv agents that Orca launches with no `--` (`<cmd> [options] '<prompt>'`) are recognised by `agent`: the last
+ * word is their prompt when Orca quoted it, it is not an option, and the word before it is not an option that may
+ * take it as its value.
  */
-const PROMPT_FLAGS = new Set(['--', '-p', '--prompt', '-i', '--prompt-interactive', '-q', '--query', '--message', '-m'])
-export function extractLaunchPrompt(command) {
+const PROMPT_FLAGS = new Set(['--', '-p', '--prompt', '-i', '--prompt-interactive', '-q', '--query', '--message', '-m', '--prefill'])
+const ARGV_AGENTS = new Set(['cursor', 'droid', 'pi', 'omp', 'codebuddy', 'openclaude', 'command-code'])
+// Switches Orca adds for those agents (permission, update and settings flags): they take no value.
+const ARGV_SWITCHES = new Set(['--yolo', '--force', '--auto-review', '--dangerously-skip-permissions', '--trust', '--disable-auto-update', '--no-extensions', '--no-skills', '--no-prompt-templates'])
+export function extractLaunchPrompt(command, agent) {
   const words = shellWords(command)
   if (!words || words.length < 2) return null
   const last = words[words.length - 1]
   const prev = words[words.length - 2]
-  return PROMPT_FLAGS.has(prev) && last.trim() ? last : null
+  if (PROMPT_FLAGS.has(prev)) return last.trim() ? last : null
+  if (!ARGV_AGENTS.has(agent) || !last.trim() || !/['"]\s*$/.test(command) || /^-\S*$/.test(last)) return null
+  return prev.startsWith('-') && !ARGV_SWITCHES.has(prev) && !/^--[^=]+=/.test(prev) ? null : last
 }
 
 /** Minimal POSIX word splitter ('…' with the '\'' idiom, "…", backslash). Null on an unbalanced quote or unsupported syntax. */
