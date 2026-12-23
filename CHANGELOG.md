@@ -3,6 +3,11 @@
 All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+- A refused action shows TrustGuard's reason (`TrustGuard blocked this action: <reason>`) instead of the detection
+  type or the control's name, and a refused `ask` says that Orca has no approval dialog. Decisions do not change.
+
 ## 0.1.1 — 2026-12-10
 
 - Add catalog icon and cover (`assets/icon.png`, `assets/cover.png`) for the Orca community catalog.
