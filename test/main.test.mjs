@@ -96,10 +96,18 @@ describe('agent.prompt.before', () => {
     assert.equal(d.event.prompt, 'my email is [MASKED_EMAIL]')
     m.server.close()
   })
-  test('ask -> deny by default, allow when configured', async () => {
+  test('ask -> continue by default, deny when configured', async () => {
     const m = await mock(() => ({ json: { status: 'ask' } }))
-    assert.equal((await (await setup(m.url)).hooks.fire('agent.prompt.before', promptEvent)).kind, 'deny')
-    assert.equal((await (await setup(m.url, { askAction: 'allow' })).hooks.fire('agent.prompt.before', promptEvent)).kind, 'continue')
+    assert.equal((await (await setup(m.url)).hooks.fire('agent.prompt.before', promptEvent)).kind, 'continue')
+    assert.equal((await (await setup(m.url, { askAction: 'deny' })).hooks.fire('agent.prompt.before', promptEvent)).kind, 'deny')
+    m.server.close()
+  })
+  test('ask with a mask -> masked text', async () => {
+    const m = await mock(() => ({ json: { status: 'ask', transformed_payload: { input: 'my email is [MASKED_EMAIL]' } } }))
+    const t = await setup(m.url)
+    const d = await t.hooks.fire('agent.prompt.before', { ...promptEvent, prompt: 'my email is a@b.com' })
+    assert.equal(d.kind, 'continue')
+    assert.equal(d.event.prompt, 'my email is [MASKED_EMAIL]')
     m.server.close()
   })
   test('report / allow / skip -> continue', async () => {
@@ -360,10 +368,10 @@ describe('deny texts', () => {
     for (const status of ['block', 'ask', 'transform']) {
       for (const findings of [{}, 'x', 7, [null], [finding('ask', 'x'), null]]) {
         const m = await mock(() => ({ json: { status, findings } }))
-        const closed = await (await setup(m.url)).hooks.fire('agent.prompt.before', promptEvent)
+        const closed = await (await setup(m.url, { askAction: 'deny' })).hooks.fire('agent.prompt.before', promptEvent)
         assert.equal(closed.kind, 'deny')
         assert.match(closed.reason, /fail mode is closed$/)
-        assert.equal((await (await setup(m.url, { failMode: 'open' })).hooks.fire('agent.prompt.before', promptEvent)).kind, 'continue')
+        assert.equal((await (await setup(m.url, { failMode: 'open', askAction: 'deny' })).hooks.fire('agent.prompt.before', promptEvent)).kind, 'continue')
         m.server.close()
       }
       assert.equal(typeof deny(status, [finding('block', 'x'), null]), 'string')

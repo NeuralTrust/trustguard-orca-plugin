@@ -147,23 +147,27 @@ function withReason(res, status, prefix, generic) {
 }
 
 /**
- * Verdict -> decision. block -> deny; ask -> cfg.askAction; transform -> rewritten text when the
- * caller can use it, else deny; report/allow/skip -> allow. Unknown status -> allow (advisory).
+ * Verdict -> decision. block -> deny; ask -> cfg.askAction, with its mask if it carries one; transform ->
+ * rewritten text when the caller can use it, else deny; report/allow/skip -> allow. Unknown status -> allow (advisory).
  */
 export function decide(cfg, res, { canTransform }) {
   const status = String(res?.status ?? 'allow')
+  const mask = () => {
+    const masked = res.transformed_payload?.input
+    if (canTransform && typeof masked === 'string') return { kind: 'transform', text: masked, status }
+    return { kind: 'deny', reason: `Sensitive data detected by NeuralTrust TrustGuard${labelOf(res)}`.slice(0, MAX_DENY), status }
+  }
   switch (status) {
     case 'block':
       return { kind: 'deny', reason: withReason(res, status, 'TrustGuard blocked this action', 'Blocked by NeuralTrust TrustGuard'), status }
     case 'ask':
-      return cfg.askAction === 'allow'
-        ? { kind: 'allow', status }
-        : { kind: 'deny', reason: withReason(res, status, ASK_TEXT, ASK_TEXT), status }
-    case 'transform': {
-      const masked = res.transformed_payload?.input
-      if (canTransform && typeof masked === 'string') return { kind: 'transform', text: masked, status }
-      return { kind: 'deny', reason: `Sensitive data detected by NeuralTrust TrustGuard${labelOf(res)}`.slice(0, MAX_DENY), status }
-    }
+      if (cfg.askAction === 'deny') {
+        return { kind: 'deny', reason: withReason(res, status, ASK_TEXT, ASK_TEXT), status }
+      }
+      // Another Control can mask the text that the ask lets through.
+      return res.transformed_payload ? mask() : { kind: 'allow', status }
+    case 'transform':
+      return mask()
     default:
       return { kind: 'allow', status }
   }

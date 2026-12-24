@@ -14,7 +14,7 @@ export default function activate(orca) {
       // Default fail-closed: a timeout, network error, 429/5xx or unparsable answer denies the action.
       failMode: s.failMode === 'open' ? 'open' : 'closed',
       sessionScope: s.sessionScope === 'event' ? 'event' : 'terminal',
-      askAction: s.askAction === 'allow' ? 'allow' : 'deny',
+      askAction: s.askAction === 'deny' ? 'deny' : 'allow',
       timeoutMs: Number(s.timeoutMs) > 0 ? Math.min(Number(s.timeoutMs), 1900) : 1700,
       evaluatePrompts: s.evaluatePrompts !== false,
       evaluateTools: s.evaluateTools === true,

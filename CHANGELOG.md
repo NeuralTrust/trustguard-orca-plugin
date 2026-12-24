@@ -3,13 +3,15 @@
 All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## 0.2.0 — 2026-12-24
 
 - A refused action shows TrustGuard's reason (`TrustGuard blocked this action: <reason>`) instead of the detection
   type or the control's name, and a refused `ask` says that Orca has no approval dialog. Decisions do not change.
 - `sessionScope` now defaults to `terminal`: the `session_id` is the Orca terminal id, so TrustGuard controls that look
   at earlier events see the whole terminal. Installations that never changed the setting move to it; a saved `event`
   is kept.
+- `askAction` now defaults to `allow`: Orca cannot ask, and a policy set to Ask is not one set to Block. A saved `deny` is
+  kept. A mask that comes with an Ask is applied, or the action refused where it cannot be.
 - With `sessionScope: event`, or when Orca reports no terminal id, no `session_id` is sent. It used to be a random
   `orca-<uuid>` per event, and `launch` for a launch without a terminal id under `terminal`.
 
