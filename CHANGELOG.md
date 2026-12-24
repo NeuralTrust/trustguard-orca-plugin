@@ -3,6 +3,11 @@
 All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+- `agent.launch.before`: also evaluates the launch prompt of agents that Orca starts as `<cmd> [options] '<prompt>'`
+  with no `--` (Cursor, Droid, Pi, OMP, CodeBuddy, OpenClaude, Command Code) and `--prefill` drafts.
+
 ## 0.2.0 — 2026-12-24
 
 - `sessionScope` now defaults to `terminal`: the `session_id` is the Orca terminal id, so TrustGuard controls that look

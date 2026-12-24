@@ -100,7 +100,7 @@ export default function activate(orca) {
     // 1. The launch prompt of agents that take it on the command line is part of `command`, and Orca does not
     //    run agent.prompt.before for it (verified on Orca 1.4.304 with Claude Code). Evaluate it here.
     if (cfg.evaluatePrompts) {
-      const prompt = extractLaunchPrompt(event.command)
+      const prompt = extractLaunchPrompt(event.command, event.agent)
       if (prompt) {
         const d = await run(cfg, promptRequest(cfg, { hook: 'agent.launch.before', agent: event.agent, prompt, inputKind: 'launch', terminalId: event.terminalId }), { canTransform: false })
         orca.log(`agent.launch.before prompt agent=${event.agent} -> ${d.status}/${d.kind} ${d.ms ?? 0}ms`)

@@ -168,7 +168,8 @@ onboarding and the Chat settings can switch it to Chat.
   the agent's own TrustGuard plugin, which does work there (Orca's Claude chats load `~/.claude` hooks).
   **Bots** (Slack, Linear, GitHub) were not tested and should not be assumed covered.
 - Tool hooks can only stop Claude Code. For every other agent Orca reports the call and ignores the reply.
-- `agent.launch.before` finds the launch prompt in POSIX-shell command lines (`… -- '<prompt>'`, `-p`, `--prompt`);
+- `agent.launch.before` finds the launch prompt in POSIX-shell command lines (`… -- '<prompt>'`, `-p`, `--prompt`,
+  `--prefill`, and `<cmd> [options] '<prompt>'` for Cursor, Droid, Pi, OMP, CodeBuddy, OpenClaude and Command Code);
   PowerShell/cmd quoting and agents that receive the prompt after they start (those go through
   `agent.prompt.before`) are handled as described, anything else is not evaluated.
 - Orca exposes workspace ids to `agent.launch.before` as `<project>::<path>` while `workspace.list` rows use other
