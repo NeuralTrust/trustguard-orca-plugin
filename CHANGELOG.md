@@ -7,6 +7,11 @@ All notable changes to this plugin are documented here. The format follows
 
 - A refused action shows TrustGuard's reason (`TrustGuard blocked this action: <reason>`) instead of the detection
   type or the control's name, and a refused `ask` says that Orca has no approval dialog. Decisions do not change.
+- `sessionScope` now defaults to `terminal`: the `session_id` is the Orca terminal id, so TrustGuard controls that look
+  at earlier events see the whole terminal. Installations that never changed the setting move to it; a saved `event`
+  is kept.
+- With `sessionScope: event`, or when Orca reports no terminal id, no `session_id` is sent. It used to be a random
+  `orca-<uuid>` per event, and `launch` for a launch without a terminal id under `terminal`.
 
 ## 0.1.1 — 2026-12-10
 
