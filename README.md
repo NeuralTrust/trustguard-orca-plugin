@@ -58,7 +58,7 @@ on the machine that runs Orca, with your user's access: review it as you would a
 | --- | --- | --- |
 | TrustGuard base URL (`dataUrl`) | `https://trustguard.neuraltrust.ai` | TrustGuard origin that serves `/v1/evaluate`. |
 | If TrustGuard cannot evaluate (`failMode`) | `closed` | Timeout, network error, `429`, `5xx` or an unparsable answer: `closed` refuses the action, `open` lets it through. |
-| When the verdict is Ask (`askAction`) | `deny` | Orca hooks have no approval dialog, so `ask` maps to `deny` or `allow`. |
+| When the verdict is Ask (`askAction`) | `allow` | Orca hooks have no approval dialog: `allow` lets the action through, `deny` refuses it. |
 | Evaluate timeout (`timeoutMs`) | `1700` | Per call, at most `1900`. Orca stops waiting for a hook after 2000 ms. |
 | TrustGuard session per (`sessionScope`) | `terminal` | `terminal`: the `session_id` is the Orca terminal id, so controls that look at earlier events, such as Multi-turn guard, see the whole terminal. `event`: no `session_id`; every prompt or tool call is evaluated on its own. An event that Orca reports without a terminal id is sent without `session_id` too. |
 | Evaluate prompts Orca submits (`evaluatePrompts`) | on | `agent.prompt.before` and the launch prompt. |
@@ -97,7 +97,7 @@ plugins, so the person can change this setting like any other.
 | --- | --- | --- | --- |
 | `allow`, `skip`, `report` | sent | agent starts | runs |
 | `transform` | sent **masked** (TrustGuard's `transformed_payload`) | launch refused (a command line cannot be rewritten safely) | runs |
-| `ask` | `askAction` (default: refused) | `askAction` | `askAction` |
+| `ask` | `askAction` (default: sent; masked if the answer carries a mask) | `askAction` | `askAction` |
 | `block` | refused, Orca returns `denied_by_plugin` with the reason | agent does not start | Claude Code: `permissionDecision: deny` with the reason; other agents: monitor only |
 | error (timeout, network, `429`, `5xx`) | `failMode` (default: refused) | `failMode` | `failMode` |
 
