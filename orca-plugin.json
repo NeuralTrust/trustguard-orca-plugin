@@ -4,7 +4,7 @@
   "execution": "trusted-worker",
   "id": "trustguard",
   "name": "NeuralTrust TrustGuard",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Evaluates the prompts Orca sends to agents, launch prompts and (optionally) agent tool calls with NeuralTrust TrustGuard (POST /v1/evaluate), and enforces block verdicts.",
   "author": {
     "name": "NeuralTrust",
