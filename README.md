@@ -182,8 +182,8 @@ onboarding and the Chat settings can switch it to Chat.
 - With the default `sessionScope: terminal`, the events that Orca reports with the same terminal id are one session,
   even if you restart the agent in that terminal. Multi-turn guard does not keep a prompt that it blocks itself, so
   that prompt does not count against the next ones. It does keep a prompt that only another detector blocks, and can
-  then block later prompts in that terminal until its history expires (by default, one hour after the last prompt it
-  kept). If that happens, open a new terminal or set `sessionScope` to `event`.
+  then block later prompts in that terminal until its history expires (by default, up to 24 hours after the last prompt
+  it kept). If that happens, open a new terminal or set `sessionScope` to `event`.
 
 ## Logging
 
