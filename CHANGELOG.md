@@ -3,6 +3,14 @@
 All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+- `sessionScope` now defaults to `terminal`: the `session_id` is the Orca terminal id, so TrustGuard controls that look
+  at earlier events see the whole terminal. Installations that never changed the setting move to it; a saved `event`
+  is kept.
+- With `sessionScope: event`, or when Orca reports no terminal id, no `session_id` is sent. It used to be a random
+  `orca-<uuid>` per event, and `launch` for a launch without a terminal id under `terminal`.
+
 ## 0.1.1 — 2026-12-10
 
 - Add catalog icon and cover (`assets/icon.png`, `assets/cover.png`) for the Orca community catalog.

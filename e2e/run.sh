@@ -106,11 +106,12 @@ if [ "$BACKEND" = mock ]; then
   P=$(python3 - "$E2E_DIR/mock-requests.jsonl" <<'PY'
 import sys,json
 rows=[json.loads(l) for l in open(sys.argv[1])]
-ids=[r["session_id"] for r in rows if r["session_id"]]
-print("unique" if len(ids)==len(set(ids)) else "repeated")
+# Orca may report a launch without a terminal id; that event has no session_id.
+ids={r.get("session_id") for r in rows if "session_id" in r or r["attributes"]["orca"]["hook"]!="agent.launch.before"}
+print(ids.pop() if len(ids)==1 else "mixed")
 PY
 )
-  check "session_id differs for every event" unique "$P"
+  check "session_id is the terminal id" "$T" "$P"
   say "== failure handling (mock slow endpoint, timeout 1700 ms)"
   req saveSetting --data '{"key":"failMode","value":"closed"}' >/dev/null
   r=$(send "$T" 'SLOWME closed'); check "fail-closed on timeout -> refused" refused "${r%%:*}"
