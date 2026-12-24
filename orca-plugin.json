@@ -100,7 +100,7 @@
       {
         "key": "sessionScope",
         "title": "TrustGuard session per",
-        "description": "event (default): every prompt or tool call is its own session_id, so multi-turn detectors do not carry state between events. terminal: one session_id per Orca terminal.",
+        "description": "terminal (default): one session_id per Orca terminal, so controls that look at earlier events see the whole terminal. event: no session_id, every prompt or tool call is evaluated on its own.",
         "type": "string",
         "enum": [
           "event",
@@ -110,7 +110,7 @@
           "Prompt or event",
           "Terminal"
         ],
-        "default": "event"
+        "default": "terminal"
       },
       {
         "key": "evaluatePrompts",

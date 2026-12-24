@@ -1,6 +1,5 @@
 // Pure helpers for the NeuralTrust TrustGuard Orca plugin. No Orca imports, so they can be
 // unit-tested in plain Node. Contract: https://docs.neuraltrust.ai/trustguard/api/evaluate
-import { randomUUID } from 'node:crypto'
 import { NoBrokerError, brokerEndpoint, viaBroker } from './broker.mjs'
 
 export const DEFAULT_DATA_URL = 'https://trustguard.neuraltrust.ai'
@@ -57,9 +56,8 @@ function fromBroker({ status, body }) {
 function base(cfg, ctx) {
   return {
     direction: 'input',
-    // One session per evaluated prompt/event by default, so TrustGuard's multi-turn detectors never accumulate
-    // state across unrelated events. `sessionScope: terminal` groups a terminal's events instead.
-    session_id: cfg.sessionScope === 'terminal' && ctx.sessionId ? ctx.sessionId : `orca-${randomUUID()}`,
+    // Left out when the event belongs to no session.
+    ...(cfg.sessionScope === 'terminal' && ctx.sessionId ? { session_id: ctx.sessionId } : {}),
     consumer_id: cfg.consumerId,
     attributes: {
       source: { application: SOURCE_APPLICATION },
