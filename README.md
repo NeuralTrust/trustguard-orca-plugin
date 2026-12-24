@@ -96,10 +96,30 @@ plugins, so the person can change this setting like any other.
 | TrustGuard status | Prompt Orca sends | Launch prompt | Tool call |
 | --- | --- | --- | --- |
 | `allow`, `skip`, `report` | sent | agent starts | runs |
-| `transform` | sent **masked** (TrustGuard's `transformed_payload`) | launch refused (a command line cannot be rewritten safely) | runs |
+| `transform` | sent **masked** (TrustGuard's `transformed_payload`) | launch refused (a command line cannot be rewritten safely) | Claude Code: refused (the plugin does not rewrite a tool's input); other agents: monitor only |
 | `ask` | `askAction` (default: sent; masked if the answer carries a mask) | `askAction` | `askAction` |
 | `block` | refused, Orca returns `denied_by_plugin` with the reason | agent does not start | Claude Code: `permissionDecision: deny` with the reason; other agents: monitor only |
 | error (timeout, network, `429`, `5xx`) | `failMode` (default: refused) | `failMode` | `failMode` |
+
+Orca applies a refused tool call only for Claude Code. For other agents every row is monitor only.
+
+### What the person and the agent see
+
+| TrustGuard answers | Text of the refusal | Without a reason |
+| --- | --- | --- |
+| `block` | `TrustGuard blocked this action: <reason>` | `Blocked by NeuralTrust TrustGuard` |
+| `ask`, `askAction: deny` | `A TrustGuard policy requires approval for this action, and Orca has no approval dialog, so it was blocked: <reason>` | The same text up to `blocked` |
+| `transform` that cannot be applied | `Sensitive data detected by NeuralTrust TrustGuard`, and which detection or control found it | |
+
+The reason is `evidence.public_reason` of the first finding that decided and has one, as one printable line. Orca accepts at most 500 characters, so a longer reason is cut to make the whole
+text fit. A TrustGuard that does not send that field yet gets the texts without a reason.
+
+Orca puts the plugin's id before the text (checked with Orca 1.4.304 and Claude Code 2.1.357):
+
+- **Prompt:** whoever sent it gets the text as the error of `orca terminal send`. The agent receives nothing.
+- **Tool call (Claude Code):** the person and the model see it as the reason of the denied call.
+- **Launch prompt:** `orca worktree create` only says that it could not confirm the launch. The text is in Orca's
+  application log.
 
 Hook failures inside the plugin itself (an exception, or no answer within Orca's 2 s) are handled by the manifest's
 `onError: deny` for the three "before" hooks.

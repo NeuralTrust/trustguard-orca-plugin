@@ -5,7 +5,14 @@ import { NoBrokerError, brokerEndpoint, viaBroker } from './broker.mjs'
 export const DEFAULT_DATA_URL = 'https://trustguard.neuraltrust.ai'
 
 export const SOURCE_APPLICATION = 'orca-plugin'
+// Orca's limit for a deny reason, in UTF-16 units. It discards a longer one and shows its own error.
 const MAX_DENY = 500
+
+const ASK_TEXT = 'A TrustGuard policy requires approval for this action, and Orca has no approval dialog, so it was blocked'
+
+// Runs of spaces and of characters that show nothing (control, format, blank glyphs): they could carry text to the
+// model that the person does not see.
+const UNSEEN = /[\p{C}\p{Z}\p{Default_Ignorable_Code_Point}\u2800\uFFFC\u{13441}\u{13442}\u{16FE4}\u{1D159}]+/gu
 
 /**
  * Evaluates one request: through the TrustSensor broker when it serves this hook on the device, else with
@@ -109,10 +116,34 @@ export function toolResultRequest(cfg, event) {
   }
 }
 
-function reasonOf(res) {
-  const f = (res.findings ?? []).find((x) => x.outcome?.action === 'block') ?? (res.findings ?? [])[0]
+/** Throws if the findings cannot be read (not a list, or a null before the first block): failMode then applies. */
+function findingsOf(res) {
+  const findings = res.findings ?? []
+  findings.find((x) => x.outcome?.action === 'block')
+  return findings
+}
+
+/** Names the finding behind a mask. A control that did not run found nothing, so it is skipped. */
+function labelOf(res) {
+  const ran = findingsOf(res).filter((x) => x?.not_executed !== true)
+  const f = ran.find((x) => x?.outcome?.action === 'block') ?? ran[0]
   const what = f?.signal?.type || f?.source?.gate_name || f?.source?.detector_name
   return what ? ` (${what})` : ''
+}
+
+/**
+ * `<prefix>: <reason>` within MAX_DENY, or `generic` when TrustGuard gives no reason. The reason is the first
+ * evidence.public_reason with something to show among the findings whose action is the status. A control that did not run
+ * is skipped.
+ */
+function withReason(res, status, prefix, generic) {
+  for (const f of findingsOf(res)) {
+    if (f?.not_executed === true || f?.outcome?.action !== status || typeof f.evidence?.public_reason !== 'string') continue
+    const reason = f.evidence.public_reason.replace(UNSEEN, ' ').trim()
+    // The cut may fall inside a surrogate pair or after a space.
+    if (reason) return `${prefix}: ${reason}`.slice(0, MAX_DENY).replace(/[\uD800-\uDBFF]$/, '').trimEnd()
+  }
+  return generic
 }
 
 /**
@@ -124,14 +155,14 @@ export function decide(cfg, res, { canTransform }) {
   const mask = () => {
     const masked = res.transformed_payload?.input
     if (canTransform && typeof masked === 'string') return { kind: 'transform', text: masked, status }
-    return { kind: 'deny', reason: `Sensitive data detected by NeuralTrust TrustGuard${reasonOf(res)}`.slice(0, MAX_DENY), status }
+    return { kind: 'deny', reason: `Sensitive data detected by NeuralTrust TrustGuard${labelOf(res)}`.slice(0, MAX_DENY), status }
   }
   switch (status) {
     case 'block':
-      return { kind: 'deny', reason: `Blocked by NeuralTrust TrustGuard${reasonOf(res)}`.slice(0, MAX_DENY), status }
+      return { kind: 'deny', reason: withReason(res, status, 'TrustGuard blocked this action', 'Blocked by NeuralTrust TrustGuard'), status }
     case 'ask':
       if (cfg.askAction === 'deny') {
-        return { kind: 'deny', reason: `NeuralTrust TrustGuard policy needs approval${reasonOf(res)}`.slice(0, MAX_DENY), status }
+        return { kind: 'deny', reason: withReason(res, status, ASK_TEXT, ASK_TEXT), status }
       }
       // Another Control can mask the text that the ask lets through.
       return res.transformed_payload ? mask() : { kind: 'allow', status }
