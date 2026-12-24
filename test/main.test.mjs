@@ -329,7 +329,7 @@ describe('deny texts', () => {
       ['cut after a space', [finding(status, 'a'.repeat(room - 1) + ' b')], 'a'.repeat(room - 1)],
       ['cleaned before it is cut', [finding(status, '\x1b'.repeat(1000) + 'matched')], 'matched'],
       ['only a control that did not run', [finding(status, 'plugin_error', { not_executed: true })]],
-      ['older TrustGuard: evidence.reason is not shown', [finding(status, '', { evidence: { reason: 'kill switch on agent asset payroll-bot' } })]],
+      ['older TrustGuard: evidence.reason is not shown', [finding(status, '', { evidence: { reason: 'internal text' } })]],
       ['no reason', [finding(status)]],
       ['a reason that is not text', [finding(status, 7), finding(status, { a: 1 })]],
       ['evidence that is not an object', [finding(status, '', { evidence: 'x' }), finding(status, '', { evidence: null })]],
