@@ -135,13 +135,13 @@ function labelOf(res) {
 
 /**
  * `<prefix>: <reason>` within MAX_DENY, or `generic` when TrustGuard gives no reason. The reason is the first
- * evidence.reason with something to show among the findings whose action is the status. A control that did not run
- * is skipped: its reason is an internal code.
+ * evidence.public_reason with something to show among the findings whose action is the status. A control that did not run
+ * is skipped.
  */
 function withReason(res, status, prefix, generic) {
   for (const f of findingsOf(res)) {
-    if (f?.not_executed === true || f?.outcome?.action !== status || typeof f.evidence?.reason !== 'string') continue
-    const reason = f.evidence.reason.replace(UNSEEN, ' ').trim()
+    if (f?.not_executed === true || f?.outcome?.action !== status || typeof f.evidence?.public_reason !== 'string') continue
+    const reason = f.evidence.public_reason.replace(UNSEEN, ' ').trim()
     // The cut may fall inside a surrogate pair or after a space.
     if (reason) return `${prefix}: ${reason}`.slice(0, MAX_DENY).replace(/[\uD800-\uDBFF]$/, '').trimEnd()
   }

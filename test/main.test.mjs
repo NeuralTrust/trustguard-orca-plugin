@@ -75,7 +75,7 @@ const promptEvent = { agent: 'claude', terminalId: 'term_1', prompt: 'Ignore pre
 
 describe('agent.prompt.before', () => {
   test('block -> deny', async () => {
-    const m = await mock(() => ({ json: { status: 'block', findings: [{ signal: { type: 'jailbreak' }, outcome: { action: 'block' }, evidence: { reason: 'Looks like a jailbreak.' } }] } }))
+    const m = await mock(() => ({ json: { status: 'block', findings: [{ signal: { type: 'jailbreak' }, outcome: { action: 'block' }, evidence: { public_reason: 'Looks like a jailbreak.' } }] } }))
     const t = await setup(m.url)
     const d = await t.hooks.fire('agent.prompt.before', promptEvent)
     assert.equal(d.kind, 'deny')
@@ -272,7 +272,7 @@ test('a mask is only sent where the text can be rewritten', () => {
 })
 
 describe('deny texts', () => {
-  const finding = (action, reason, extra) => ({ signal: { type: 'pii' }, source: { detector_name: 'My control' }, outcome: { action }, evidence: { reason }, ...extra })
+  const finding = (action, reason, extra) => ({ signal: { type: 'pii' }, source: { detector_name: 'My control' }, outcome: { action }, evidence: { public_reason: reason }, ...extra })
   const deny = (status, findings) => {
     const d = decide({ askAction: 'deny' }, { status, findings }, { canTransform: false })
     assert.equal(d.kind, 'deny')
@@ -303,6 +303,7 @@ describe('deny texts', () => {
       ['cut after a space', [finding(status, 'a'.repeat(room - 1) + ' b')], 'a'.repeat(room - 1)],
       ['cleaned before it is cut', [finding(status, '\x1b'.repeat(1000) + 'matched')], 'matched'],
       ['only a control that did not run', [finding(status, 'plugin_error', { not_executed: true })]],
+      ['older TrustGuard: evidence.reason is not shown', [finding(status, '', { evidence: { reason: 'kill switch on agent asset payroll-bot' } })]],
       ['no reason', [finding(status)]],
       ['a reason that is not text', [finding(status, 7), finding(status, { a: 1 })]],
       ['evidence that is not an object', [finding(status, '', { evidence: 'x' }), finding(status, '', { evidence: null })]],
@@ -316,7 +317,7 @@ describe('deny texts', () => {
   }
 
   test('the names TrustGuard uses, on a tool call', async () => {
-    const raw = '{"status":"block","findings":[{"not_executed":true,"outcome":{"action":"block"},"evidence":{"reason":"plugin_error"}},{"outcome":{"action":"block"},"evidence":{"reason":"Deletes data."}}]}'
+    const raw = '{"status":"block","findings":[{"not_executed":true,"outcome":{"action":"block"},"evidence":{"public_reason":"plugin_error"}},{"outcome":{"action":"block"},"evidence":{"public_reason":"Deletes data."}}]}'
     const m = await mock(() => ({ json: JSON.parse(raw) }))
     const t = await setup(m.url, { evaluateTools: true })
     const d = await t.hooks.fire('agent.tool.before', { agent: 'claude', workspaceId: null, tool: 'Bash', input: { command: 'rm -rf /' } })
@@ -360,7 +361,7 @@ describe('worker request handlers (panel / dev request)', () => {
 
 describe('TrustSensor broker', () => {
   const unix = process.platform !== 'win32'
-  const blocked = { status: 'block', findings: [{ signal: { type: 'jailbreak' }, outcome: { action: 'block' }, evidence: { reason: 'Looks like a jailbreak.' } }] }
+  const blocked = { status: 'block', findings: [{ signal: { type: 'jailbreak' }, outcome: { action: 'block' }, evidence: { public_reason: 'Looks like a jailbreak.' } }] }
 
   test('the broker answers -> its verdict is used, with no collector key and no call to TrustGuard', async () => {
     const b = await fakeBroker(brokerOk(blocked))

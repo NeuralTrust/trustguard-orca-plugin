@@ -111,10 +111,8 @@ Orca applies a refused tool call only for Claude Code. For other agents every ro
 | `ask`, `askAction: deny` | `A TrustGuard policy requires approval for this action, and Orca has no approval dialog, so it was blocked: <reason>` | The same text up to `blocked` |
 | `transform` that cannot be applied | `Sensitive data detected by NeuralTrust TrustGuard`, and which detection or control found it | |
 
-The reason is `evidence.reason` of the first finding that decided and has one, as one printable line. It can name the
-control or the asset that blocked. Orca accepts at most 500 characters, so a longer reason is cut to make the whole
-text fit. TrustGuard older than v0.51.1 does not mark the controls that did not run, so their internal code can show
-as the reason.
+The reason is `evidence.public_reason` of the first finding that decided and has one, as one printable line. Orca accepts at most 500 characters, so a longer reason is cut to make the whole
+text fit. A TrustGuard that does not send that field yet gets the texts without a reason.
 
 Orca puts the plugin's id before the text (checked with Orca 1.4.304 and Claude Code 2.1.357):
 
