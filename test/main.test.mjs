@@ -3,7 +3,7 @@
 // Keys below are fake placeholders for the mock only.
 import http from 'node:http'
 import net from 'node:net'
-import { chmodSync, lstatSync, mkdtempSync } from 'node:fs'
+import { chmodSync, lstatSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test, describe, mountWorker, mockHost } from 'orca/testing'
@@ -85,7 +85,7 @@ describe('agent.prompt.before', () => {
     assert.equal(m.seen[0].body.direction, 'input')
     assert.equal(m.seen[0].body.protocol, 'llm')
     assert.equal(m.seen[0].body.attributes.source.application, 'orca-plugin')
-    assert.match(m.seen[0].body.session_id, /^orca-[0-9a-f-]{36}$/)
+    assert.equal(m.seen[0].body.session_id, 'term_1')
     m.server.close()
   })
   test('transform -> rewritten prompt', async () => {
@@ -96,10 +96,18 @@ describe('agent.prompt.before', () => {
     assert.equal(d.event.prompt, 'my email is [MASKED_EMAIL]')
     m.server.close()
   })
-  test('ask -> deny by default, allow when configured', async () => {
+  test('ask -> continue by default, deny when configured', async () => {
     const m = await mock(() => ({ json: { status: 'ask' } }))
-    assert.equal((await (await setup(m.url)).hooks.fire('agent.prompt.before', promptEvent)).kind, 'deny')
-    assert.equal((await (await setup(m.url, { askAction: 'allow' })).hooks.fire('agent.prompt.before', promptEvent)).kind, 'continue')
+    assert.equal((await (await setup(m.url)).hooks.fire('agent.prompt.before', promptEvent)).kind, 'continue')
+    assert.equal((await (await setup(m.url, { askAction: 'deny' })).hooks.fire('agent.prompt.before', promptEvent)).kind, 'deny')
+    m.server.close()
+  })
+  test('ask with a mask -> masked text', async () => {
+    const m = await mock(() => ({ json: { status: 'ask', transformed_payload: { input: 'my email is [MASKED_EMAIL]' } } }))
+    const t = await setup(m.url)
+    const d = await t.hooks.fire('agent.prompt.before', { ...promptEvent, prompt: 'my email is a@b.com' })
+    assert.equal(d.kind, 'continue')
+    assert.equal(d.event.prompt, 'my email is [MASKED_EMAIL]')
     m.server.close()
   })
   test('report / allow / skip -> continue', async () => {
@@ -134,19 +142,6 @@ describe('agent.prompt.before', () => {
     slow.server.close()
     never.close()
   })
-  test('session_id: a new one per event by default, the terminal id when sessionScope=terminal', async () => {
-    const m = await mock(() => ({ json: { status: 'allow' } }))
-    const t = await setup(m.url)
-    await t.hooks.fire('agent.prompt.before', promptEvent)
-    await t.hooks.fire('agent.prompt.before', promptEvent)
-    assert.notEqual(m.seen[0].body.session_id, m.seen[1].body.session_id)
-    const t2 = await setup(m.url, { sessionScope: 'terminal' })
-    await t2.hooks.fire('agent.prompt.before', promptEvent)
-    await t2.hooks.fire('agent.prompt.before', promptEvent)
-    assert.equal(m.seen[2].body.session_id, 'term_1')
-    assert.equal(m.seen[3].body.session_id, 'term_1')
-    m.server.close()
-  })
   test('dataUrl defaults to the SaaS origin (no call is made without a key)', async () => {
     const t = await setup('', {}, {})
     const d = await t.hooks.fire('agent.prompt.before', promptEvent)
@@ -161,6 +156,45 @@ describe('agent.prompt.before', () => {
     assert.equal((await t.hooks.fire('agent.prompt.before', promptEvent)).kind, 'continue')
     assert.equal(m.seen.length, 0)
     m.server.close()
+  })
+})
+
+describe('session_id', () => {
+  const tool = { agent: 'claude', workspaceId: null, tool: 'Bash', input: { command: 'ls' } }
+  const launch = { agent: 'claude', workspaceId: 'ws1', workspaceKind: 'worktree', command: "claude -- 'do it'", env: {} }
+  // Fires every hook once and returns the body TrustGuard got from each. Orca always names the terminal of a prompt and
+  // may leave it out of the other events. It does not wait for agent.tool.after.
+  async function bodies(settings, terminal) {
+    const m = await mock(() => ({ json: { status: 'allow' } }))
+    const t = await setup(m.url, { evaluateTools: true, ...settings })
+    await t.hooks.fire('agent.launch.before', { ...launch, ...terminal })
+    await t.hooks.fire('agent.prompt.before', { ...promptEvent, ...terminal })
+    await t.hooks.fire('agent.tool.before', { ...tool, ...terminal })
+    await t.hooks.fire('agent.tool.after', { ...tool, ...terminal, output: 'ok' })
+    for (let i = 0; m.seen.length < 4 && i < 100; i++) await new Promise((r) => setTimeout(r, 10))
+    m.server.close()
+    return Object.fromEntries(m.seen.map((r) => [r.body.attributes.orca.hook, r.body]))
+  }
+
+  const HOOKS = ['agent.launch.before', 'agent.prompt.before', 'agent.tool.before', 'agent.tool.after']
+
+  test('the terminal id on every hook by default', async () => {
+    for (const settings of [{}, { sessionScope: 'terminal' }]) {
+      const sent = await bodies(settings, { terminalId: 'term_2' })
+      for (const hook of HOOKS) assert.equal(sent[hook].session_id, 'term_2', hook)
+    }
+  })
+  test('absent from an event Orca reports without a terminal id', async () => {
+    const sent = await bodies({}, {})
+    for (const hook of HOOKS) assert.equal('session_id' in sent[hook], hook === 'agent.prompt.before', hook)
+  })
+  test('absent from every event with a saved sessionScope=event', async () => {
+    const sent = await bodies({ sessionScope: 'event' }, { terminalId: 'term_2' })
+    for (const hook of HOOKS) assert.equal('session_id' in sent[hook], false, hook)
+  })
+  test('the manifest declares the default the worker applies', () => {
+    const manifest = JSON.parse(readFileSync(new URL('../orca-plugin.json', import.meta.url), 'utf8'))
+    assert.equal(manifest.contributes.settings.find((s) => s.key === 'sessionScope').default, 'terminal')
   })
 })
 

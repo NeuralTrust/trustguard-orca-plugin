@@ -4,7 +4,7 @@
   "execution": "trusted-worker",
   "id": "trustguard",
   "name": "NeuralTrust TrustGuard",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Evaluates the prompts Orca sends to agents, launch prompts and (optionally) agent tool calls with NeuralTrust TrustGuard (POST /v1/evaluate), and enforces block verdicts.",
   "author": {
     "name": "NeuralTrust",
@@ -76,17 +76,17 @@
       {
         "key": "askAction",
         "title": "When the verdict is Ask",
-        "description": "Orca hooks have no approval dialog, so Ask must map to allow or deny.",
+        "description": "Orca hooks have no approval dialog. allow (default): let the action through. deny: refuse it.",
         "type": "string",
         "enum": [
-          "deny",
-          "allow"
+          "allow",
+          "deny"
         ],
         "enumLabels": [
-          "Deny",
-          "Allow"
+          "Allow",
+          "Deny"
         ],
-        "default": "deny"
+        "default": "allow"
       },
       {
         "key": "timeoutMs",
@@ -100,7 +100,7 @@
       {
         "key": "sessionScope",
         "title": "TrustGuard session per",
-        "description": "event (default): every prompt or tool call is its own session_id, so multi-turn detectors do not carry state between events. terminal: one session_id per Orca terminal.",
+        "description": "terminal (default): one session_id per Orca terminal, so controls that look at earlier events see the whole terminal. event: no session_id, every prompt or tool call is evaluated on its own.",
         "type": "string",
         "enum": [
           "event",
@@ -110,7 +110,7 @@
           "Prompt or event",
           "Terminal"
         ],
-        "default": "event"
+        "default": "terminal"
       },
       {
         "key": "evaluatePrompts",

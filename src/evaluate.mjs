@@ -1,6 +1,5 @@
 // Pure helpers for the NeuralTrust TrustGuard Orca plugin. No Orca imports, so they can be
 // unit-tested in plain Node. Contract: https://docs.neuraltrust.ai/trustguard/api/evaluate
-import { randomUUID } from 'node:crypto'
 import { NoBrokerError, brokerEndpoint, viaBroker } from './broker.mjs'
 
 export const DEFAULT_DATA_URL = 'https://trustguard.neuraltrust.ai'
@@ -57,9 +56,8 @@ function fromBroker({ status, body }) {
 function base(cfg, ctx) {
   return {
     direction: 'input',
-    // One session per evaluated prompt/event by default, so TrustGuard's multi-turn detectors never accumulate
-    // state across unrelated events. `sessionScope: terminal` groups a terminal's events instead.
-    session_id: cfg.sessionScope === 'terminal' && ctx.sessionId ? ctx.sessionId : `orca-${randomUUID()}`,
+    // Left out when the event belongs to no session.
+    ...(cfg.sessionScope === 'terminal' && ctx.sessionId ? { session_id: ctx.sessionId } : {}),
     consumer_id: cfg.consumerId,
     attributes: {
       source: { application: SOURCE_APPLICATION },
@@ -118,23 +116,27 @@ function reasonOf(res) {
 }
 
 /**
- * Verdict -> decision. block -> deny; ask -> cfg.askAction; transform -> rewritten text when the
- * caller can use it, else deny; report/allow/skip -> allow. Unknown status -> allow (advisory).
+ * Verdict -> decision. block -> deny; ask -> cfg.askAction, with its mask if it carries one; transform ->
+ * rewritten text when the caller can use it, else deny; report/allow/skip -> allow. Unknown status -> allow (advisory).
  */
 export function decide(cfg, res, { canTransform }) {
   const status = String(res?.status ?? 'allow')
+  const mask = () => {
+    const masked = res.transformed_payload?.input
+    if (canTransform && typeof masked === 'string') return { kind: 'transform', text: masked, status }
+    return { kind: 'deny', reason: `Sensitive data detected by NeuralTrust TrustGuard${reasonOf(res)}`.slice(0, MAX_DENY), status }
+  }
   switch (status) {
     case 'block':
       return { kind: 'deny', reason: `Blocked by NeuralTrust TrustGuard${reasonOf(res)}`.slice(0, MAX_DENY), status }
     case 'ask':
-      return cfg.askAction === 'allow'
-        ? { kind: 'allow', status }
-        : { kind: 'deny', reason: `NeuralTrust TrustGuard policy needs approval${reasonOf(res)}`.slice(0, MAX_DENY), status }
-    case 'transform': {
-      const masked = res.transformed_payload?.input
-      if (canTransform && typeof masked === 'string') return { kind: 'transform', text: masked, status }
-      return { kind: 'deny', reason: `Sensitive data detected by NeuralTrust TrustGuard${reasonOf(res)}`.slice(0, MAX_DENY), status }
-    }
+      if (cfg.askAction === 'deny') {
+        return { kind: 'deny', reason: `NeuralTrust TrustGuard policy needs approval${reasonOf(res)}`.slice(0, MAX_DENY), status }
+      }
+      // Another Control can mask the text that the ask lets through.
+      return res.transformed_payload ? mask() : { kind: 'allow', status }
+    case 'transform':
+      return mask()
     default:
       return { kind: 'allow', status }
   }

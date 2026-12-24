@@ -8,6 +8,16 @@ All notable changes to this plugin are documented here. The format follows
 - `agent.launch.before`: also evaluates the launch prompt of agents that Orca starts as `<cmd> [options] '<prompt>'`
   with no `--` (Cursor, Droid, Pi, OMP, CodeBuddy, OpenClaude, Command Code) and `--prefill` drafts.
 
+## 0.2.0 — 2026-12-24
+
+- `sessionScope` now defaults to `terminal`: the `session_id` is the Orca terminal id, so TrustGuard controls that look
+  at earlier events see the whole terminal. Installations that never changed the setting move to it; a saved `event`
+  is kept.
+- `askAction` now defaults to `allow`: Orca cannot ask, and a policy set to Ask is not one set to Block. A saved `deny` is
+  kept. A mask that comes with an Ask is applied, or the action refused where it cannot be.
+- With `sessionScope: event`, or when Orca reports no terminal id, no `session_id` is sent. It used to be a random
+  `orca-<uuid>` per event, and `launch` for a launch without a terminal id under `terminal`.
+
 ## 0.1.1 — 2026-12-10
 
 - Add catalog icon and cover (`assets/icon.png`, `assets/cover.png`) for the Orca community catalog.
