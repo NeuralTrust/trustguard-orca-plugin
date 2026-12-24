@@ -76,17 +76,17 @@
       {
         "key": "askAction",
         "title": "When the verdict is Ask",
-        "description": "Orca hooks have no approval dialog, so Ask must map to allow or deny.",
+        "description": "Orca hooks have no approval dialog. allow (default): let the action through. deny: refuse it.",
         "type": "string",
         "enum": [
-          "deny",
-          "allow"
+          "allow",
+          "deny"
         ],
         "enumLabels": [
-          "Deny",
-          "Allow"
+          "Allow",
+          "Deny"
         ],
-        "default": "deny"
+        "default": "allow"
       },
       {
         "key": "timeoutMs",

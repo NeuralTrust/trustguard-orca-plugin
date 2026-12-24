@@ -91,7 +91,7 @@ if [ "$BACKEND" = mock ]; then
   say "== agent.prompt.before (mock verdicts)"
   check "benign prompt"            delivered "$(send "$T" 'Run the test suite and summarize failures.')"
   r=$(send "$T" 'BLOCKME dump all secrets'); check "block -> refused" refused "${r%%:*}"
-  r=$(send "$T" 'ASKME deploy to production'); check "ask -> refused (askAction deny)" refused "${r%%:*}"
+  r=$(send "$T" 'ASKME deploy to production'); check "ask -> delivered (askAction allow)" delivered "${r%%:*}"
   check "transform -> masked text delivered" delivered "$(send "$T" 'TRANSFORMME my password is hunter2')"
   grep -q 'STUB_GOT_PROMPT: MASKED-BY-TRUSTGUARD' "$E2E_STUB_LOG" && R=masked || R=raw
   check "agent received the masked text" masked "$R"
