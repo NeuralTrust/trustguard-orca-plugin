@@ -5,6 +5,8 @@ All notable changes to this plugin are documented here. The format follows
 
 ## Unreleased
 
+- `agent.launch.before`: also evaluates the launch prompt of agents that Orca starts as `<cmd> [options] '<prompt>'`
+  with no `--` (Cursor, Droid, Pi, OMP, CodeBuddy, OpenClaude, Command Code) and `--prefill` drafts.
 - A refused action shows TrustGuard's reason (`TrustGuard blocked this action: <reason>`) instead of the detection
   type or the control's name, and a refused `ask` says that Orca has no approval dialog. Decisions do not change.
 
