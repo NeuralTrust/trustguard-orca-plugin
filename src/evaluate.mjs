@@ -175,7 +175,8 @@ export function decide(cfg, res, { canTransform }) {
 
 /** Env for agents routed through a TrustGate LLM application (documented for Claude Code and Gemini CLI only). */
 export function gatewayEnv(agent, baseUrl, key, endUser) {
-  const url = baseUrl.replace(/\/+$/, '')
+  // The console shows the URL with a final /v1 (OpenAI clients). These agents add their own version path, so it goes.
+  const url = baseUrl.trim().replace(/\/+$/, '').replace(/\/v1$/, '').replace(/\/+$/, '')
   if (agent === 'claude') {
     return {
       ANTHROPIC_BASE_URL: url,
