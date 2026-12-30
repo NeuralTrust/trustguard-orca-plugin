@@ -26,10 +26,10 @@ jobs:
       matrix:
         orca: [v1.4.304, main]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Check out Orca (plugin test kit and manifest schema only)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: stablyai/orca
           ref: ${{ matrix.orca }}
