@@ -64,7 +64,7 @@ on the machine that runs Orca, with your user's access: review it as you would a
 | Evaluate prompts Orca submits (`evaluatePrompts`) | on | `agent.prompt.before` and the launch prompt. |
 | Evaluate agent tool calls (`evaluateTools`) | off | `agent.tool.before` / `.after`. Off by default: agents that already have a NeuralTrust plugin would be evaluated twice, and every tool call costs one evaluation. |
 | Consumer id (`consumerId`) | `orca:<login>` | Actor shown in TrustGuard Activity. |
-| TrustGate LLM application URL (`gatewayBaseUrl`) | empty | `https://<llm-host>/<application-slug>`. With an `ag_…` key saved in the panel, Claude Code and Gemini CLI launched from Orca send model traffic through [TrustGate](https://docs.neuraltrust.ai/trustgate/overview) (`ANTHROPIC_BASE_URL` / `GOOGLE_GEMINI_BASE_URL` set at launch, local workspaces only). |
+| TrustGate LLM application URL (`gatewayBaseUrl`) | empty | `https://<llm-host>/<application-slug>`. A final `/v1`, as the console shows it, is removed. With an `ag_…` key saved in the panel, Claude Code and Gemini CLI launched from Orca send model traffic through [TrustGate](https://docs.neuraltrust.ai/trustgate/overview) (`ANTHROPIC_BASE_URL` / `GOOGLE_GEMINI_BASE_URL` set at launch, local workspaces only). |
 | End-user email (`endUser`) | empty | Sent as `X-NeuralTrust-End-User` on gateway traffic. Attribution only. |
 | TrustSensor endpoint agent (`broker`) | `auto` | `auto`: evaluate through the TrustSensor agent where it serves the hook. `off`: always use the collector key. |
 | TrustSensor broker socket or pipe (`brokerEndpoint`) | empty | Replaces the agent's socket or pipe path (tests). |

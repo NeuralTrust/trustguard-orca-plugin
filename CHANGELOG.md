@@ -5,6 +5,11 @@ All notable changes to this plugin are documented here. The format follows
 
 ## Unreleased
 
+## 0.2.1 — 2026-12-30
+
+- The TrustGate LLM application URL works with or without the final `/v1` that the console shows. With it, Claude Code
+  called `/v1/v1/messages` and got a 404.
+- The key panel is no longer marked as a draft: it was checked by hand in Orca on macOS with both keys, and has tests.
 - `agent.launch.before`: also evaluates the launch prompt of agents that Orca starts as `<cmd> [options] '<prompt>'`
   with no `--` (Cursor, Droid, Pi, OMP, CodeBuddy, OpenClaude, Command Code) and `--prefill` drafts.
 - A refused action shows TrustGuard's reason (`TrustGuard blocked this action: <reason>`) instead of the detection

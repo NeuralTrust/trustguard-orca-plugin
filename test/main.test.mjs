@@ -6,10 +6,11 @@ import net from 'node:net'
 import { chmodSync, lstatSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import vm from 'node:vm'
 import { test, describe, mountWorker, mockHost } from 'orca/testing'
 import assert from 'node:assert/strict'
 import * as worker from '../src/main.mjs'
-import { decide, evaluate, extractLaunchPrompt, shellWords } from '../src/evaluate.mjs'
+import { decide, evaluate, extractLaunchPrompt, gatewayEnv, shellWords } from '../src/evaluate.mjs'
 import { defaultBrokerEndpoint } from '../src/broker.mjs'
 import { findWorkspace } from '../src/main.mjs'
 
@@ -429,6 +430,55 @@ describe('worker request handlers (panel / dev request)', () => {
     assert.equal(st.hasCollectorKey, true)
     assert.equal(JSON.stringify(st).includes('tgk_x'), false)
   })
+})
+
+describe('TrustGate URL', () => {
+  test('a final /v1 or slash is removed, for Claude Code and Gemini CLI', () => {
+    for (const end of ['', '/', '/v1', '/v1/']) {
+      const url = `https://llm.example.com/my-app${end}`
+      assert.equal(gatewayEnv('claude', url, 'ag_test', '').ANTHROPIC_BASE_URL, 'https://llm.example.com/my-app')
+      assert.equal(gatewayEnv('gemini', url, 'ag_test', '').GOOGLE_GEMINI_BASE_URL, 'https://llm.example.com/my-app')
+    }
+  })
+})
+
+/** Runs the script of panel.html with a minimal page and a fake `orca.host.call`. */
+function openPanel(call) {
+  const html = readFileSync(new URL('../panel.html', import.meta.url), 'utf8')
+  const elements = {}
+  for (const [, id] of html.matchAll(/\bid="([^"]+)"/g)) {
+    elements[id] = { value: '', textContent: '', addEventListener(type, fn) { if (type === 'click') this.click = fn } }
+  }
+  const document = { getElementById: (id) => elements[id] ?? null }
+  vm.runInNewContext(html.split("<script>")[1].split("</script>")[0], { document, orca: { host: { call } } })
+  const save = async (field, value) => {
+    elements[field].value = value
+    elements[`save-${field}`].click()
+    await new Promise((resolve) => setImmediate(resolve))
+    return { left: elements[field].value, status: elements.status.textContent }
+  }
+  return { save }
+}
+
+describe('key panel (panel.html)', () => {
+  for (const [field, key, good] of [['tgk', 'collector_key', 'tgk_test'], ['ag', 'gateway_key', 'ag_test']]) {
+    test(`${key}: a key is stored with secrets.set, then the field is cleared`, async () => {
+      const calls = []
+      const panel = openPanel(async (method, params) => { calls.push([method, params.key, params.value]) })
+      assert.deepEqual(await panel.save(field, ` ${good} `), { left: '', status: 'Saved.' })
+      assert.deepEqual(calls, [['secrets.set', key, good]])
+    })
+    test(`${key}: a value with another prefix is refused and not stored`, async () => {
+      const calls = []
+      const panel = openPanel(async (...args) => { calls.push(args) })
+      assert.match((await panel.save(field, 'abc')).status, /^Expected a key starting with /)
+      assert.equal(calls.length, 0)
+    })
+    test(`${key}: a failed save says so, without the key`, async () => {
+      const panel = openPanel(async () => { throw Object.assign(new Error(good), { code: 'unavailable' }) })
+      assert.equal((await panel.save(field, good)).status, 'Could not save: unavailable')
+    })
+  }
 })
 
 describe('TrustSensor broker', () => {
