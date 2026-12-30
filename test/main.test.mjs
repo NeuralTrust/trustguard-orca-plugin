@@ -412,7 +412,7 @@ function openPanel(call) {
     elements[id] = { value: '', textContent: '', addEventListener(type, fn) { if (type === 'click') this.click = fn } }
   }
   const document = { getElementById: (id) => elements[id] ?? null }
-  vm.runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], { document, orca: { host: { call } } })
+  vm.runInNewContext(html.split("<script>")[1].split("</script>")[0], { document, orca: { host: { call } } })
   const save = async (field, value) => {
     elements[field].value = value
     elements[`save-${field}`].click()
